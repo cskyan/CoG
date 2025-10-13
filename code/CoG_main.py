@@ -10,7 +10,7 @@ import random
 from CoG_func import *
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description='运行基于LLM的知识图谱查询引擎 (多线程版)')
+    parser = argparse.ArgumentParser(description='运行基于LLM的知识图谱查询引擎')
     parser.add_argument('--json_path', type=str, default=' ', help='包含问题和主题实体的JSON文件路径')
     parser.add_argument('--api_key', type=str, default=DEFAULT_API_KEY, help='OpenAI API Key')
     parser.add_argument('--sparql_endpoint', type=str, default=SPARQL_ENDPOINT, help='SPARQL端点URL')
@@ -117,4 +117,5 @@ if __name__ == "__main__":
                 print(COLOR_GREEN + "="*55 + COLOR_END)
 
         except Exception as e:
+
             print(f"主程序发生严重错误: {e}")
