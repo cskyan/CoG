@@ -1,5 +1,5 @@
 # CoG
-
+Our paper is accepted by DASFAA 2026!
 ## Framework
 
 ![image](https://github.com/cskyan/CoG/blob/master/photo2-2_00.png)
