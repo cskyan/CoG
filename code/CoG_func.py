@@ -14,8 +14,6 @@ import random
 top_k_rel=20
 top_n_rel=2
 
-# SPARQL_ENDPOINT = 
-# DEFAULT_API_KEY = 
 similarity_model = SentenceTransformer('../models/sentence-transformers/msmarco-distilbert-base-tas-b')
 def retrieve_top_docs(query, docs, model, width=70):
     query_emb = model.encode(query)
@@ -32,13 +30,6 @@ COLOR_RED = "\033[91m"
 COLOR_BLUE = "\033[94m"
 COLOR_PURPLE = "\033[95m"
 COLOR_END = "\033[0m"
-# SPARQL_ENDPOINT = 
-# DEFAULT_API_KEY = 
-# AZURE_API_KEY = 
-# siliconflow_api_key=
-# AZURE_ENDPOINT = 
-# AZURE_API_VERSION = 
-# AZURE_DS_DEPLOYMENT_NAME = 
 PRINT_IN=True
 PRINT_OUT=True
 
@@ -399,7 +390,7 @@ class KGInteractionModule:
 
     def get_entities_from_relation_batch(self, start_entity_ids: list, relation: str, is_forward: bool):
         """
-        (新增) 使用 VALUES 子句批量查询多个起点实体。
+        使用 VALUES 子句批量查询多个起点实体。
         """
         if not start_entity_ids:
             return {} 
@@ -490,12 +481,8 @@ class KGQueryEngine:
             "start_time": time.time(),
             "end_time": 0,
             "duration": 0,
-             "summarize_calls": 0,
+            "summarize_calls": 0,
             "total_summarize_tokens": 0,
-            "explored_normal_entities": 0,
-            "explored_cvt_nodes": 0,
-            "total_explored_nodes": 0,
-            "effective_depth": 0
         }
 
     def get_entity_name_with_cache(self, entity_id: str) -> tuple[str, bool]:
@@ -538,19 +525,8 @@ class KGQueryEngine:
 
                 break
             
-            task_description = current_task.get('task', '未定义任务')
-
             dependency_entities = memory.get_start_entities_for_task(entity_name, task_index)
 
-            num_start_entities = len(dependency_entities)
-            self.current_question_stats["explored_normal_entities"] += num_start_entities
-    
-            self.current_question_stats["total_explored_nodes"] += num_start_entities
-
-
-
-
-            
             task_failed = not dependency_entities
             if task_failed:
                 print(COLOR_RED + f"失败: 任务流 '{entity_name}' 步骤 {task_index + 1} 无法获取起点实体。" + COLOR_END)
@@ -614,8 +590,6 @@ class KGQueryEngine:
                 total_effective_steps += (failed_index + 1)
         
 
-        self.current_question_stats["effective_depth"] = total_effective_steps
-
 
         self.current_question_stats["end_time"] = time.time()
         self.current_question_stats["duration"] = self.current_question_stats["end_time"] - self.current_question_stats["start_time"]
@@ -640,23 +614,23 @@ def generate_subquestions(question: str, topic_entities_names: list, api_key: st
     topic_entities_str = json.dumps(topic_entities_names)
     prompt = f"""You are an expert AI reasoning planner for knowledge graphs. Your task is to analyze a complex question and generate a complete, executable, parallel query plan.
 
-**YOUR THOUGHT PROCESS (Follow these steps meticulously):**
+YOUR THOUGHT PROCESS (Follow these steps meticulously):
 
-1.  **Analyze the Question**: Identify all entities and the logical relationships between them.
-2.  **Predict the FULL Reasoning Path (Thinking CoT)**: First, construct the **complete, end-to-end reasoning path** that connects all entities and constraints to the final answer. This path should be logically perfect, like a database query plan.
-3.  **Select ROBUST Starting Entities**:
-    - **Your Goal**: To create a robust, parallel plan that is resilient to knowledge graph imperfections.
-    - **Principle**: It's often better to start explorations from multiple concrete entities in parallel and join the results later, rather than creating a single, long, fragile chain.
-    - **Action**: From the `Topic Entities`, select all entities that are **concrete and specific** to serve as starting points for parallel task flows.
-    - **DO NOT select** entities that are:
-        - **Abstract or overly broad concepts** (e.g., "Continent", "Country", "City").
-        - **Constraint values that are not real-world things** (e.g., "Bachelor's degree", "UTC-05:00", "1993").
-        - Entities **not explicitly mentioned** in the user's question text.
-4.  **Generate the Parallel Plan**: Create the final JSON output. The keys of the `plan` object MUST be the robust starting entities you selected. Each entity will have its own short, independent task chain. The logical connections from your `thinking_cot` will be implicitly resolved in the final answering stage.
+1.  Analyze the Question : Identify all entities and the logical relationships between them.
+2.  Predict the FULL Reasoning Path (Thinking CoT) : First, construct the  complete, end-to-end reasoning path  that connects all entities and constraints to the final answer. This path should be logically perfect, like a database query plan.
+3.  Select ROBUST Starting Entities :
+    -  Your Goal : To create a robust, parallel plan that is resilient to knowledge graph imperfections.
+    -  Principle : It's often better to start explorations from multiple concrete entities in parallel and join the results later, rather than creating a single, long, fragile chain.
+    -  Action : From the `Topic Entities`, select all entities that are  concrete and specific  to serve as starting points for parallel task flows.
+    -  DO NOT select  entities that are:
+        -  Abstract or overly broad concepts  (e.g., "Continent", "Country", "City").
+        -  Constraint values that are not real-world things  (e.g., "Bachelor's degree", "UTC-05:00", "1993").
+        - Entities  not explicitly mentioned  in the user's question text.
+4.   Generate the Parallel Plan : Create the final JSON output. The keys of the `plan` object MUST be the robust starting entities you selected. Each entity will have its own short, independent task chain. The logical connections from your `thinking_cot` will be implicitly resolved in the final answering stage.
 
 --- DIVERSE EXAMPLES ---
 
-**Example 1: Two concrete CORE entities -> Parallel Plan**
+ Example 1: Two concrete CORE entities -> Parallel Plan 
 Q:
 Question: What country bordering France contains an airport that serves Nijmegen?
 Topic Entities: ["France", "Nijmegen"]
@@ -683,7 +657,7 @@ A:
   }}
 }}
 
-**Example 2: One concrete CORE entity, one is a constraint -> Single Plan**
+ Example 2: One concrete CORE entity, one is a constraint -> Single Plan 
 Q:
 Question: Which movie directed by Steven Spielberg was released in the year 1993?
 Topic Entities: ["Steven Spielberg", "1993"]
@@ -704,7 +678,7 @@ A:
   }}
 }}
 
-**Example 3: One concrete CORE entity, others are broad/unmentioned -> Single Plan**
+ Example 3: One concrete CORE entity, others are broad/unmentioned -> Single Plan 
 Q:
 Question: What Central Time Zone continent do the Falkland Islands belong to?
 Topic Entities: ["Falkland Islands", "Continent", "Central Time Zone"]
@@ -725,7 +699,7 @@ A:
   }}
 }}
 
-**Example 4:Simple one-Hop question
+ Example 4:Simple one-Hop question
 
 Q:
 Question: what does jamaican people speak
@@ -743,7 +717,7 @@ A:
   }}
 }}
 
-**Example 5: One CORE entity, linear "find_entity" chain**
+ Example 5: One CORE entity, linear "find_entity" chain 
 Q:
 Question: What does the "Country Nation World Tour" concert artist have degree in?
 Topic Entities: {{'Country Nation World Tour', "Bachelor's degree"}}
@@ -764,7 +738,7 @@ A:
   }}
 }}
 
-**Example 6: Superlative query (e.g., largest, latest) -> find_entity then a single filter step**
+ Example 6: Superlative query (e.g., largest, latest) -> find_entity then a single filter step 
 Q:
 Question: Which country in Africa has the highest population?
 Topic Entities: ["Africa"]
@@ -798,7 +772,6 @@ A:
 """
     response, _ = run_llm(prompt=prompt, engine_instance=engine_instance, openai_api_keys=api_key)
     try:
-        # 使用健壮的JSON提取逻辑
         match = re.search(r"```json\s*(\{.*?\})\s*```", response, re.DOTALL)
         if match:
             json_str = match.group(1)
@@ -812,14 +785,14 @@ A:
         
         full_plan_object = json.loads(json_str)
         
-        # 验证返回的结构
+
         if isinstance(full_plan_object, dict) and "thinking_cot" in full_plan_object and "plan" in full_plan_object:
             executable_plan = full_plan_object["plan"]
             
             if not isinstance(executable_plan, dict):
                 raise TypeError("The 'plan' key does not contain a valid JSON object.")
 
-            # 后处理，确保所有任务都有默认值
+ 
             for entity_name, task_chain in executable_plan.items():
                 for task in task_chain:
                     task.setdefault('type', 'exploration')
@@ -892,7 +865,7 @@ def beautify_subgraph_for_llm(
         if processed_directions:
             beautiful_graph[entity_name] = processed_directions
         else:
-    return beautiful_graph
+            return beautiful_graph
 
 
 def explore_and_prune_relations(
@@ -908,14 +881,10 @@ def explore_and_prune_relations(
     top_k_llm=5,
     adaptive_width=False
 ) -> KnowledgeGraph:
-    mode = "批量" if len(start_entities) > 3 else "常规"
-    print(COLOR_BLUE + f"\n--- 启动关系探索与剪枝 ({mode}模式) ---" + COLOR_END)
-    
     if not start_entities or not initial_hop_graph.subgraphs: return initial_hop_graph
     start_entity_ids = {e['id'] for e in start_entities}
     start_entity_names = {e['name'] for e in start_entities}
     fwd_relations_set, bwd_relations_set = set(), set()
-    print("  -> [1/6] 收集所有起点实体的关系...")
     for entity_id in start_entity_ids:
         rels = kg_module.get_relations_of_entity(entity_id)
         fwd_relations_set.update({rel for rel in rels.get('forward', []) if not abandon_rels(rel)})
@@ -923,15 +892,11 @@ def explore_and_prune_relations(
     
     unique_relations = sorted(list(fwd_relations_set.union(bwd_relations_set)))
     if not unique_relations: return initial_hop_graph
-    print(f"  -> 发现 {len(unique_relations)} 个唯一关系。")
-
-    print(f"  -> [2/6] 使用目标导向的相似度模型剪枝至 top {top_k_similarity}...")
     task_description = sub_question.get('task', '')
     relation_keywords = sub_question.get('hint', {}).get('relation_contains', [])
     similarity_query = " ".join(relation_keywords).replace('_', ' ') if relation_keywords else task_description
     top_relations_by_similarity, _ = retrieve_top_docs(similarity_query, unique_relations, similarity_model, width=top_k_similarity)
-    
-    print("  -> [3/6] 为每个关系查找样本并构建三元组上下文...")
+
     relation_to_context = {}
     rel_to_owner_entities = {}
     for entity_id in start_entity_ids:
@@ -970,7 +935,6 @@ def explore_and_prune_relations(
                         break
                 if found_sample: break
 
-    print("  -> [4/6] 准备向LLM发送请求进行最终排序...")
     task_description = sub_question.get('task', '')
     hint_obj = sub_question.get('hint', {})
     answer_type = hint_obj.get('answer_type', 'unknown')
@@ -982,15 +946,15 @@ def explore_and_prune_relations(
     if adaptive_width:
         print(COLOR_PURPLE + "  -> 启用【自适应宽度】剪枝模式。" + COLOR_END)
 
-        prompt = f"""You are a hyper-focused knowledge graph relation evaluator. Your task is to **select all and only the relations that are essential** to answer the sub-question.
+        prompt = f"""You are a hyper-focused knowledge graph relation evaluator. Your task is to  select all and only the relations that are essential  to answer the sub-question.
 
-**CRITICAL RULES:**
-1.  **Analyze the Triple Structure**: `(head, relation, tail)`.
-2.  **Strictly Adhere to Intent**:
-    - If `Task Intent` is **"find_entity"**: Select relations that discover NEW, relevant entities.
-    - If `Task Intent` is **"filter_by_property"**: Select ONLY the relation that connects to the specific property value.
-3.  **BE SELECTIVE**: Do not just rank the relations. You must decide which ones are **truly necessary**. It is better to return an empty list than to include an irrelevant relation.
-4.  **Strict JSON Output**: Return a JSON **list of the essential relation name strings**. 
+ CRITICAL RULES: 
+1.   Analyze the Triple Structure : `(head, relation, tail)`.
+2.   Strictly Adhere to Intent :
+    - If `Task Intent` is  "find_entity" : Select relations that discover NEW, relevant entities.
+    - If `Task Intent` is  "filter_by_property" : Select ONLY the relation that connects to the specific property value.
+3.   BE SELECTIVE : Do not just rank the relations. You must decide which ones are  truly necessary . It is better to return an empty list than to include an irrelevant relation.
+4.   Strict JSON Output : Return a JSON  list of the essential relation name strings . 
 
 --- EXAMPLE (find_entity) ---
 - Sub-Question: "Find countries that trade with China."
@@ -998,7 +962,7 @@ def explore_and_prune_relations(
 - (CVT:imports, '...exported_to', 'China')
 - ('China', '...imported_from', CVT:imports)
 - ('China', '...capital', 'Beijing')
-- **Correct Output (selected relations):**
+-  Correct Output (selected relations): 
 [
   "location.imports_and_exports.exported_to",
   "location.imports_and_exports.imported_from"
@@ -1009,7 +973,7 @@ def explore_and_prune_relations(
 - Candidate Triples:
 - ('Jurassic Park', 'film.film.release_date', CVT:dated)
 - ('Jurassic Park', 'film.film.country', 'USA')
-- **Correct Output (selected relations):**
+-  Correct Output (selected relations): 
 [
   "film.film.release_date"
 ]
@@ -1017,15 +981,15 @@ def explore_and_prune_relations(
 --- YOUR TASK ---
 From the candidate triples, select ONLY the essential relations.
 
-**CONTEXT:**
-- **Current Sub-Question:** "{task_description}"
-- **Task Intent:** **"{task_intent}"**
-- **Final Answer Type for this step:** "{answer_type}"
+ CONTEXT: 
+-  Current Sub-Question:  "{task_description}"
+-  Task Intent:   "{task_intent}" 
+-  Final Answer Type for this step:  "{answer_type}"
 
-**Candidate Triples to Evaluate:**
+ Candidate Triples to Evaluate: 
 {relations_with_triples_str}
 
-**Your JSON Output (a list of essential relation strings):**
+ Your JSON Output (a list of essential relation strings): 
 """
     else:
         print(COLOR_PURPLE + "  -> 启用【固定宽度】剪枝模式。" + COLOR_END)
@@ -1034,38 +998,38 @@ From the candidate triples, select ONLY the essential relations.
             print(COLOR_PURPLE + "  -> 检测到任务意图: 'find_entity'。使用探索型Prompt。" + COLOR_END)
             relation_keywords = hint_obj.get('relation_contains', [])
             
-            prompt = f"""You are a hyper-focused knowledge graph relation evaluator. Your task is to re-rank relations to discover **NEW entities**, using all available context.
+            prompt = f"""You are a hyper-focused knowledge graph relation evaluator. Your task is to re-rank relations to discover  NEW entities , using all available context.
 
-    **CRITICAL RULES:**
-    1.  **Analyze the Triple Structure**: `(head, relation, tail)`. Understand the direction.
-    2.  **Use the `Relation Hint` wisely**: The hint provides useful keywords, but it may not be perfect. The best answer **MUST** come from the `Candidate Triples`.
-    3.  **Match Intent & Direction**: Choose relations where the triple structure logically helps answer the sub-question.
-    4.  **Strict JSON Output**: Return a JSON **list of the top {top_k_llm} relation name strings**, ranked from most to least relevant.
-    5.  **CVT**:... (e.g., `CVT:dated`) represents an intermediate node in the knowledge graph.
+     CRITICAL RULES: 
+    1.   Analyze the Triple Structure : `(head, relation, tail)`. Understand the direction.
+    2.   Use the `Relation Hint` wisely : The hint provides useful keywords, but it may not be perfect. The best answer  MUST  come from the `Candidate Triples`.
+    3.   Match Intent & Direction : Choose relations where the triple structure logically helps answer the sub-question.
+    4.   Strict JSON Output : Return a JSON  list of the top {top_k_llm} relation name strings , ranked from most to least relevant.
+    5.   CVT :... (e.g., `CVT:dated`) represents an intermediate node in the knowledge graph.
     --- DIVERSE EXAMPLES ---
 
-    **Example 1**
-    - **Sub-Question:** "Q1: Find attractions in Downtown Sacramento."
-    - **Final Answer Type for this step:** "attraction"
-    - **Relation Hint:** ['attraction', 'place_to_visit', 'thing_to_do']
+     Example 1 
+    -  Sub-Question:  "Q1: Find attractions in Downtown Sacramento."
+    -  Final Answer Type for this step:  "attraction"
+    -  Relation Hint:  ['attraction', 'place_to_visit', 'thing_to_do']
     - Candidate Triples:
     - ('Sacramento', 'location.location.contains', 'Tower Bridge')
     - ('Sacramento', 'travel.travel_destination.tourist_attractions', 'Folsom Lake')
     - ('Sacramento Film and Music Festival', 'film.film_festival.location', 'Sacramento')
-    - **Correct Output (a ranked list of relations):**
+    -  Correct Output (a ranked list of relations): 
     [
     "travel.travel_destination.tourist_attractions",
     "location.location.contains",
     "film.film_festival.location"
     ]
 
-    **Example 2: Hint is general, requires combining relations**
+     Example 2: Hint is general, requires combining relations 
     - Sub-Question: "Find countries that trade with China."
     - Relation Hint: ["trade", "export", "import"]
     - Candidate Triples:
     - (CVT:imports, 'location.imports_and_exports.exported_to', 'China')
     - ('China', 'location.imports_and_exports.imported_from', CVT:imports)
-    - **Correct Output (a ranked list of relations):**
+    -  Correct Output (a ranked list of relations): 
     [
     "location.imports_and_exports.exported_to",
     "location.imports_and_exports.imported_from"
@@ -1074,18 +1038,18 @@ From the candidate triples, select ONLY the essential relations.
     --- YOUR TASK ---
     Re-rank the relations from the provided candidate triples.
 
-    **CONTEXT:**
-    - **Current Sub-Question:** "{task_description}"
-    - **Final Answer Type for this step:** "{answer_type}"
-    - **Relation Hint:** {relation_keywords}
-    **Candidate Triples to Evaluate (representing relations):**
+     CONTEXT: 
+    -  Current Sub-Question:  "{task_description}"
+    -  Final Answer Type for this step:  "{answer_type}"
+    -  Relation Hint:  {relation_keywords}
+     Candidate Triples to Evaluate (representing relations): 
     {relations_with_triples_str}
 
-    **Your JSON Output:**
+     Your JSON Output: 
     """
 
         else:
-            print(COLOR_PURPLE + "  -> 检测到任务意图: 'filter_by_property'。使用【新版-排序型】筛选Prompt。" + COLOR_END)
+            print(COLOR_PURPLE + "  -> 检测到任务意图: 'filter_by_property'。使用筛选Prompt。" + COLOR_END)
 
             property_value_match = re.search(r"of '([^']*)'|was '([^']*)'|is '([^']*)'|with a '([^']*)' of '([^']*)'", task_description)
             property_value = "the specified property"
@@ -1093,39 +1057,39 @@ From the candidate triples, select ONLY the essential relations.
 
                 property_value = next((g for g in property_value_match.groups() if g is not None), "the specified property")
 
-            prompt = f"""You are a hyper-analytical knowledge graph relation evaluator. Your task is to re-rank relations based on their ability to **VERIFY a specific property** of a starting entity.
+            prompt = f"""You are a hyper-analytical knowledge graph relation evaluator. Your task is to re-rank relations based on their ability to  VERIFY a specific property  of a starting entity.
 
-        **CRITICAL RULES:**
-        1.  **PRIORITIZE THE VERIFYING RELATION**: The relation that most directly connects a starting entity to the `Property value to find` **MUST be ranked highest**.
-        2.  **Analyze the Triple Structure**: `(head, relation, tail)`. The tail of the triple is the most important clue for filtering.
-        3.  **Include Contextual Relations**: After the primary verifying relation, you can include other relations that might provide useful context, but rank them lower.
-        4.  **Strict JSON Output**: Return a JSON **list of the top {top_k_llm} relation name strings**, ranked from most to least relevant.
-        5.  **CVT**:... (e.g., `CVT:dated`) represents an intermediate node in the knowledge graph.
+         CRITICAL RULES: 
+        1.   PRIORITIZE THE VERIFYING RELATION : The relation that most directly connects a starting entity to the `Property value to find`  MUST be ranked highest .
+        2.   Analyze the Triple Structure : `(head, relation, tail)`. The tail of the triple is the most important clue for filtering.
+        3.   Include Contextual Relations : After the primary verifying relation, you can include other relations that might provide useful context, but rank them lower.
+        4.   Strict JSON Output : Return a JSON  list of the top {top_k_llm} relation name strings , ranked from most to least relevant.
+        5.   CVT :... (e.g., `CVT:dated`) represents an intermediate node in the knowledge graph.
 
         --- DIVERSE EXAMPLES ---
 
-        **Example 1: Prioritizing the exact date relation**
+         Example 1: Prioritizing the exact date relation 
         - Sub-Question: "From the movies found, identify the one(s) with a 'release_date' of '1993'."
         - Property to find: "'1993'"
         - Candidate Triples:
         - ('Jurassic Park', 'film.film.release_date', CVT:dated)
         - ('Jurassic Park', 'film.film.country', 'USA')
         - ('Jurassic Park', 'film.film.genre', 'Science Fiction')
-        - **Correct Output (a ranked list of relations):**
+        -  Correct Output (a ranked list of relations): 
         [
         "film.film.release_date",
         "film.film.genre",
         "film.film.country"
         ]
 
-        **Example 2: Prioritizing the exact language relation**
+         Example 2: Prioritizing the exact language relation 
         - Sub-Question: "From the countries found, which one has the official language 'German Language'?"
         - Property to find: "'German Language'"
         - Candidate Triples:
         - ('Germany', 'location.country.official_language', 'German Language')
         - ('Germany', 'location.country.capital', 'Berlin')
         - ('Germany', 'location.location.containedby', 'Europe')
-        - **Correct Output (a ranked list of relations):**
+        -  Correct Output (a ranked list of relations): 
         [
         "location.country.official_language",
         "location.country.capital",
@@ -1135,14 +1099,14 @@ From the candidate triples, select ONLY the essential relations.
         --- YOUR TASK ---
         Re-rank the relations from the candidate triples, prioritizing the one that verifies the required property.
 
-        **CONTEXT:**
-        - **Current Sub-Question:** "{task_description}"
-        - **Property value to find:** **"{property_value}"**
+         CONTEXT: 
+        -  Current Sub-Question:  "{task_description}"
+        -  Property value to find:   "{property_value}" 
 
-        **Candidate Triples to Evaluate:**
+         Candidate Triples to Evaluate: 
         {relations_with_triples_str}
 
-        **Your JSON Output (a ranked list of up to {top_k_llm} relation strings):**
+         Your JSON Output (a ranked list of up to {top_k_llm} relation strings): 
         """
 
         if not prompt:
@@ -1175,10 +1139,8 @@ From the candidate triples, select ONLY the essential relations.
 
         valid_candidates = set(relation_to_context.keys())
         final_ranked_relations = [rel for rel in ranked_list if rel in valid_candidates]
-        print(COLOR_GREEN + f"  -> [5/6] LLM排序成功。返回的Top关系: {final_ranked_relations}" + COLOR_END)
 
     except (json.JSONDecodeError, ValueError, TypeError) as e:
-        print(COLOR_YELLOW + f"  -> [5/6] ❌ 初步解析LLM排序响应失败: {e}。启动自愈..." + COLOR_END)
         print(COLOR_YELLOW + f"  -> 原始错误响应: {response_raw}" + COLOR_END)
         
 
@@ -1186,23 +1148,22 @@ From the candidate triples, select ONLY the essential relations.
         
         recover_prompt = f"""You are a response correction assistant. Your task is to extract a valid, ranked list of relation strings from a previous, poorly formatted AI response.
 
-**CONTEXT:**
+ CONTEXT: 
 - The original task was to re-rank a list of relations and return the top {top_k_llm} as a JSON list.
 - The list of valid candidate relations from which the AI should have chosen is: {valid_candidates_list}
 - The previous AI's (incorrectly formatted) response was:
 ---
 {response_raw}
----
 
-**YOUR TASK:**
+ YOUR TASK: 
 Review the previous response. Extract the relation names it was trying to suggest and format them correctly as a JSON list.
 
-**CRITICAL RULES:**
-1.  Your output **MUST** be a valid JSON list of strings.
-2.  The strings in the list **MUST** be from the provided list of valid candidates.
+ CRITICAL RULES: 
+1.  Your output  MUST  be a valid JSON list of strings.
+2.  The strings in the list  MUST  be from the provided list of valid candidates.
 3.  Preserve the original order as much as possible.
 
-**Your Correct JSON Output (a list of strings):**
+ Your Correct JSON Output (a list of strings): 
 """
         repair_response, _ = run_llm(recover_prompt, engine_instance=engine_instance, openai_api_keys=api_key)
         
@@ -1215,9 +1176,8 @@ Review the previous response. Extract the relation names it was trying to sugges
                 repaired_list = json.loads(repaired_json_str)
                 if isinstance(repaired_list, list):
                     final_ranked_relations = [rel for rel in repaired_list if rel in valid_candidates_list]
-                    print(COLOR_GREEN + f"  -> [5/6] ✅ 自愈成功！修复后的Top关系: {final_ranked_relations}" + COLOR_END)
         except Exception as repair_e:
-            print(COLOR_RED + f"  -> [5/6] ❌ 自愈后解析仍然失败: {repair_e}" + COLOR_END)
+            print(COLOR_RED + f" 解析仍然失败: {repair_e}" + COLOR_END)
     
 
 
@@ -1226,10 +1186,10 @@ Review the previous response. Extract the relation names it was trying to sugges
 
     if not adaptive_width:
         top_relations_to_explore = final_ranked_relations[:top_n_rel]
-        print(f"  -> [6/6] 将使用Top-{len(top_relations_to_explore)}关系进行双向探索并更新子图: {top_relations_to_explore}")
+        print(f"  -> 将使用Top-{len(top_relations_to_explore)}关系进行双向探索并更新子图: {top_relations_to_explore}")
     else:
         top_relations_to_explore = final_ranked_relations
-        print(f"  -> [6/6] 【自适应宽度】模式下，使用所有 {len(top_relations_to_explore)} 个筛选关系进行双向探索并更新子图: {top_relations_to_explore}")
+        print(f"  -> 【自适应宽度】模式下，使用 {len(top_relations_to_explore)} 个筛选关系进行双向探索并更新子图: {top_relations_to_explore}")
 
 
     start_nodes = initial_hop_graph.subgraphs[0]
@@ -1268,13 +1228,11 @@ def resolve_cvt_group_with_cached_consensus(
         resolution_relation = engine_instance.cvt_decision_cache[cache_key]
         if not resolution_relation:
             return []
-        print(COLOR_GREEN + f"  -> [CVT V12 缓存命中] 使用已缓存决策: '{resolution_relation}'" + COLOR_END)
     else:
   
         
         all_fwd_relations = set()
         all_bwd_relations = set()
-        print(f"    -> 正在从 {len(cvt_list)} 个CVT中收集所有出口关系...")
         for cvt in cvt_list:
             cvt_rels = kg_module.get_relations_of_entity(cvt['id'])
             all_fwd_relations.update({r for r in cvt_rels.get('forward', []) if not abandon_rels(r)})
@@ -1283,11 +1241,9 @@ def resolve_cvt_group_with_cached_consensus(
         unique_exit_relations = sorted(list(all_fwd_relations.union(all_bwd_relations)))
         
         if not unique_exit_relations:
-            print(COLOR_YELLOW + "    -> 警告: 所有CVT均无有效出口关系。" + COLOR_END)
             engine_instance.cvt_decision_cache[cache_key] = ""
             return []
 
-        print(f"    -> 为 {len(unique_exit_relations)} 个唯一出口关系查找样本...")
         triples_for_llm = []
         valid_relation_candidates = set()
         start_entity_id = start_entity['id']
@@ -1332,7 +1288,7 @@ def resolve_cvt_group_with_cached_consensus(
                 continue
 
         if not triples_for_llm:
-            print(COLOR_YELLOW + "    -> 警告: 无法为任何出口关系构建有效的三元组样本。")
+
             engine_instance.cvt_decision_cache[cache_key] = ""
             return []
         triples_str = "\n".join(sorted(triples_for_llm))
@@ -1341,17 +1297,17 @@ def resolve_cvt_group_with_cached_consensus(
         answer_type = hint_obj.get('answer_type', 'unknown')
         task_intent = hint_obj.get('task_intent', 'find_entity')
 
-        prompt = f"""You are a specialized AI assistant that navigates knowledge graph intermediate nodes (CVTs). Your task is to select the single best **exit relation** from a CVT based on the **task intent**.
+        prompt = f"""You are a specialized AI assistant that navigates knowledge graph intermediate nodes (CVTs). Your task is to select the single best  exit relation  from a CVT based on the  task intent .
 
-**CRITICAL RULES:**
-1.  **DO NOT CHOOSE THE ARRIVING RELATION**: The relation you choose **MUST NOT** be the same as the relation we followed to get here. In this case, you **CANNOT** choose: `"{source_relation}"`. You must choose a path **leaving** the CVT from the list above.
-2.  **ALWAYS OBEY THE TASK INTENT!**
-    -   If `Task Intent` is **"find_entity"**: Choose the exit relation that leads to an entity that matches the `Final Answer Type`.
-    -   If `Task Intent` is **"filter_by_property"**: Choose the exit relation that leads to the **property value** (e.g., a number, date, or amount) needed for filtering.
-3.  **Output ONLY the chosen relation string.**
+ CRITICAL RULES: 
+1.   DO NOT CHOOSE THE ARRIVING RELATION : The relation you choose  MUST NOT  be the same as the relation we followed to get here. In this case, you  CANNOT  choose: `"{source_relation}"`. You must choose a path  leaving  the CVT from the list above.
+2.   ALWAYS OBEY THE TASK INTENT! 
+    -   If `Task Intent` is  "find_entity" : Choose the exit relation that leads to an entity that matches the `Final Answer Type`.
+    -   If `Task Intent` is  "filter_by_property" : Choose the exit relation that leads to the  property value  (e.g., a number, date, or amount) needed for filtering.
+3.   Output ONLY the chosen relation string. 
 
 --- EXAMPLES ---
-**Example 1: Intent is "find_entity", choose the ENTITY path, not the value path**
+ Example 1: Intent is "find_entity", choose the ENTITY path, not the value path 
 - Sub-question: "Find the country that China exports to."
 - Task Intent: "find_entity"
 - Final Answer Type: "country"
@@ -1359,20 +1315,20 @@ def resolve_cvt_group_with_cached_consensus(
 ('trade_record_cvt', '...places_exported_to', 'Laos')
 ('trade_record_cvt', '...amount', '"23700000000.0"')
 ('trade_record_cvt', '...date', '"2006"')
-- Reasoning:The intent is to **find a 'country' entity**. The relation `...places_exported_to` directly points to 'Laos', which is a country. `...amount` and `...date` point to property values, which are incorrect for this task.
+- Reasoning:The intent is to  find a 'country' entity . The relation `...places_exported_to` directly points to 'Laos', which is a country. `...amount` and `...date` point to property values, which are incorrect for this task.
 - Correct Output: location.statistical_region.places_exported_to
 
-**Example 2: Intent is "find_entity", prioritizing the correct ENTITY TYPE**
+ Example 2: Intent is "find_entity", prioritizing the correct ENTITY TYPE 
 - Sub-question: "Find the actor who starred in the movie 'Titanic'."
 - Task Intent: "find_entity"
 - Final Answer Type: "actor"
 - Triples:
 ('performance_cvt', '...performance.actor', 'Leonardo DiCaprio')
 ('performance_cvt', '...performance.film', 'Titanic')
-- **Reasoning:** The intent is to find an **'actor'**. The relation `...performance.actor` directly points to 'Leonardo DiCaprio', which is an actor. The `...performance.film` relation points back to the movie, which is the wrong type.
-- **Correct Output:** film.performance.actor
+-  Reasoning:  The intent is to find an  'actor' . The relation `...performance.actor` directly points to 'Leonardo DiCaprio', which is an actor. The `...performance.film` relation points back to the movie, which is the wrong type.
+-  Correct Output:  film.performance.actor
 
-**Example 3: Intent is "filter_by_property"**
+ Example 3: Intent is "filter_by_property" 
 - Sub-question: "Find the country with an investment of X."
 - Task Intent: "filter_by_property"
 - Final Answer Type: "country"
@@ -1395,16 +1351,16 @@ Triples:
 Reasoning: The intent is to filter by the property 'Gold Medal'. The relation ...medal_won.medal directly leads to this property value. Even though the question contains a time-related word ("at some point"), the core filtering condition is the medal itself, not the year.
 Correct Output: olympics.olympic_medal_honor.medal
 
-**CONTEXT:**
-- **Overall Sub-Question:** "{task_description}"
-- **Task Intent:** **"{task_intent}"**
-- **Final Answer Type for this step:** **"{answer_type}"**
+ CONTEXT: 
+-  Overall Sub-Question:  "{task_description}"
+-  Task Intent:   "{task_intent}" 
+-  Final Answer Type for this step:   "{answer_type}" 
 - We started from '{start_entity_name}', followed '{source_relation}', and arrived at a group of CVTs.
 
-**Available Exit Paths from the entire group of CVTs:**
+ Available Exit Paths from the entire group of CVTs: 
 {triples_str}
 
-**Your Output (single relation string):**
+ Your Output (single relation string): 
 """
         response_raw, _ = run_llm(prompt=prompt, temperature=0, engine_instance=engine_instance, openai_api_keys=engine_instance.api_key)
 
@@ -1414,12 +1370,12 @@ Correct Output: olympics.olympic_medal_honor.medal
         if decision_attempt1 in valid_relation_candidates:
             resolution_relation = decision_attempt1
         elif "ERROR:" in response_raw:
-             print(COLOR_RED + "    -> 第一次LLM调用失败，无法进行自愈。")
+             print(COLOR_RED + "    -> LLM调用失败。")
         else:
  
             recover_prompt = f"""You are a response correction assistant. Your task is to extract the single, correct relation string from a previous, poorly formatted AI response.
 
-**CONTEXT:**
+ CONTEXT: 
 - The original task was to select the best relation from a list of candidates.
 - The available candidate relations were: {list(valid_relation_candidates)}
 - The previous AI's response was:
@@ -1427,12 +1383,12 @@ Correct Output: olympics.olympic_medal_honor.medal
 {response_raw}
 ---
 
-**YOUR TASK:**
-Review the previous response and the list of valid candidates. Find the **one** candidate relation that the previous AI was trying to suggest.
+ YOUR TASK: 
+Review the previous response and the list of valid candidates. Find the  one  candidate relation that the previous AI was trying to suggest.
 
-**CRITICAL RULES:**
-1.  You **MUST** choose one of the relations from the provided candidate list.
-2.  Your output **MUST** be only that single, clean relation string, with no other text.
+ CRITICAL RULES: 
+1.  You  MUST  choose one of the relations from the provided candidate list.
+2.  Your output  MUST  be only that single, clean relation string, with no other text.
 
 --- EXAMPLE ---
 Example 1:
@@ -1450,49 +1406,17 @@ location.administrative_division_capital_relationship.administrative_division
 --- YOUR TASK ---
 Extract the correct relation string now.
 
-**Your Output (single relation string):**
+ Your Output (single relation string): 
 """
             
             repair_response_raw, _ = run_llm(prompt=recover_prompt, temperature=0, engine_instance=engine_instance, openai_api_keys=engine_instance.api_key)# <-- 使用元组解包
             decision_attempt2 = repair_response_raw.strip().split('\n')[0].replace("`", "").strip()
             if decision_attempt2 in valid_relation_candidates:
                 resolution_relation = decision_attempt2
-            elif "ERROR:" in repair_response_raw: 
-                print(COLOR_RED + "    -> LLM自愈调用失败。")
-            else:
-  
-                print(COLOR_RED + f"    -> [决策尝试 3/3] LLM自愈失败，最终响应 '{decision_attempt2}' 仍然无效。启动强制重试..." + COLOR_END)
-                
-                force_retry_prompt = f"""You are a highly obedient AI assistant. Your previous attempts to select a relation failed because you did not follow instructions.
-
-    **YOUR ONLY TASK:**
-    From the following list of valid relation candidates, you **MUST** select the single most relevant one for the sub-question.
-
-    **Sub-Question:** "{task_description}"
-
-    **List of VALID Candidate Relations:**
-    {list(valid_relation_candidates)}
-
-    **PREVIOUS FAILED ATTEMPTS (DO NOT REPEAT THESE MISTAKES):**
-    1. Initial Response: "{response_raw}"
-    2. Corrected Response: "{repair_response_raw}"
-
-    **CRITICAL INSTRUCTION:**
-    Your entire output MUST be ONE string, EXACTLY matching one of the items from the `List of VALID Candidate Relations`.
-
-    **Your Output (single relation string):**
-    """
-                
-                final_decision_raw, _ = run_llm(prompt=force_retry_prompt, temperature=0, engine_instance=engine_instance, openai_api_keys=engine_instance.api_key)
-                final_decision = final_decision_raw.strip().split('\n')[0].replace("`", "").strip()
-                
-                if final_decision in valid_relation_candidates:
-                    resolution_relation = final_decision
-                else:
-                    print(COLOR_RED + f"    -> 强制重试仍然失败。最终响应 '{final_decision}' 还是无效。")
+            else: 
+                print(COLOR_RED + "    -> 调用失败。")
 
     if resolution_relation:
-        print(COLOR_GREEN + f"    -> ✅ [决策成功] 全局最优出口关系为: '{resolution_relation}'。已存入缓存。" + COLOR_END)
         engine_instance.cvt_decision_cache[cache_key] = resolution_relation
     else:
         print(COLOR_RED + "    -> ❌ [决策失败] 所有尝试均未能选择一个有效的关系。放弃解析此路径。" + COLOR_END)
@@ -1529,9 +1453,9 @@ Extract the correct relation string now.
                 resolved_entities_with_alias.append({'id': virtual_id, 'name': final_name})
     
     if resolved_entities_with_alias:
-        print(COLOR_GREEN + f"  -> [CVT V12 查询] 成功: 沿用共识决策 '{resolution_relation}', 查询到 {len(resolved_entities_with_alias)} 个实体/值。" + COLOR_END)
+        print(COLOR_GREEN + f" 沿用共识决策 '{resolution_relation}', 查询到 {len(resolved_entities_with_alias)} 个实体/值。" + COLOR_END)
     else:
-        print(COLOR_RED + f"  -> [CVT V12 查询] 失败: 沿用共识决策 '{resolution_relation}' 未查询到任何结果。" + COLOR_END)
+        print(COLOR_RED + f"  沿用共识决策 '{resolution_relation}' 未查询到任何结果。" + COLOR_END)
         
     return resolved_entities_with_alias
 
@@ -1584,10 +1508,6 @@ def explore_all_entities(subgraph_with_relations: KnowledgeGraph, question: str,
             for rel, cvt_list in rels_cvts.items():
                 total_cvts_in_this_step += len(cvt_list)
     
-
-    engine_instance.current_question_stats["explored_cvt_nodes"] += total_cvts_in_this_step
-    engine_instance.current_question_stats["total_explored_nodes"] += total_cvts_in_this_step
-    print(COLOR_PURPLE + f"  -> [CVT统计] 本轮探索发现了 {total_cvts_in_this_step} 个CVT节点。" + COLOR_END)
     has_cvts_to_resolve = any(
         rel_cvts for directions_data in cvts_map.values() 
         for rel_cvts in directions_data.values() if rel_cvts
@@ -1682,18 +1602,18 @@ def summarize_and_evaluate(dependency_entities: list, question: str, sub_questio
     
     prompt = "" 
     if task_intent == 'find_entity':
-        prompt  = f"""You are a hyper-analytical reasoning engine. Your task is to analyze an explored subgraph to find **NEW entities** linked from the starting points.
+        prompt  = f"""You are a hyper-analytical reasoning engine. Your task is to analyze an explored subgraph to find  NEW entities  linked from the starting points.
 
-**HOW TO READ THE SUBGRAPH:**
-- **`forward`**:  Indicates a path `Starting Point --relation--> New Entity`.
-- **`backward`**: Indicates a path `New Entity --relation--> Starting Point` (or `Starting Point <--relation-- New Entity`).
+ HOW TO READ THE SUBGRAPH: 
+-  `forward` :  Indicates a path `Starting Point --relation--> New Entity`.
+-  `backward` : Indicates a path `New Entity --relation--> Starting Point` (or `Starting Point <--relation-- New Entity`).
 
-**CRITICAL RULES:**
-1.  **SELECT, DO NOT CREATE**: Your `answer_entity_names` **MUST** be entity names explicitly listed in the provided triples.
-2.  **FOCUS ON THE TASK**: Your goal is to find entities that answer the sub-question. Pay close attention to the relation names and the structure of the triples.
-3.  **PREFER RECALL OVER PRECISION**: It is better to include all plausible answers than to miss a correct one.
+ CRITICAL RULES: 
+1.   SELECT, DO NOT CREATE : Your `answer_entity_names`  MUST  be entity names explicitly listed in the provided triples.
+2.   FOCUS ON THE TASK : Your goal is to find entities that answer the sub-question. Pay close attention to the relation names and the structure of the triples.
+3.   PREFER RECALL OVER PRECISION : It is better to include all plausible answers than to miss a correct one.
 
-**Strict JSON Output**: Your output MUST be a JSON object with keys "sufficient", "reasoning", and "answer_entity_names".
+ Strict JSON Output : Your output MUST be a JSON object with keys "sufficient", "reasoning", and "answer_entity_names".
 
 --- MASTER EXAMPLE ---
 - Sub-Question: "Find all countries that are neighbors of France and also part of the European Union."
@@ -1711,8 +1631,8 @@ def summarize_and_evaluate(dependency_entities: list, question: str, sub_questio
     }}
   }}
 }}
-- **Correct Reasoning:** The sub-question asks for "neighbors". The 'borders_with' relation is symmetrical, so I must take the UNION of both the forward and backward paths to get all neighbors: Spain, Germany, Belgium, Switzerland, Italy, Luxembourg. The sub-question also implies that the final answer should be part of the 'European Union', but this is a filtering step for a later stage. For this 'find_entity' task, my goal is to provide all plausible candidates based on the primary intent, which is finding neighbors. Therefore, I will return the full list of neighbors.
-- **Correct Output:**
+-  Correct Reasoning:  The sub-question asks for "neighbors". The 'borders_with' relation is symmetrical, so I must take the UNION of both the forward and backward paths to get all neighbors: Spain, Germany, Belgium, Switzerland, Italy, Luxembourg. The sub-question also implies that the final answer should be part of the 'European Union', but this is a filtering step for a later stage. For this 'find_entity' task, my goal is to provide all plausible candidates based on the primary intent, which is finding neighbors. Therefore, I will return the full list of neighbors.
+-  Correct Output: 
 {{
   "sufficient": true,
   "reasoning": "The answer is the union of all countries from the symmetrical 'borders_with' relation in both forward and backward directions. This provides a complete candidate list of France's neighbors.",
@@ -1722,28 +1642,28 @@ def summarize_and_evaluate(dependency_entities: list, question: str, sub_questio
 --- YOUR TASK ---
 Analyze the provided context and find the new entities that answer the sub-question.
 
-**CONTEXT:**
-- **Current Sub-Question:** "{task_description}"
-- **Starting Point(s) for this step:** {dependency_names_str}
-- **Expected Final Answer Type:** "{answer_type}"
-- **Explored Subgraph (Evidence):**
+ CONTEXT: 
+-  Current Sub-Question:  "{task_description}"
+-  Starting Point(s) for this step:  {dependency_names_str}
+-  Expected Final Answer Type:  "{answer_type}"
+-  Explored Subgraph (Evidence): 
 {subgraph_str}
 
-**Your JSON Output:**
+ Your JSON Output: 
 """
     else:
-        prompt = f"""You are a hyper-precise reasoning engine. Your task is to **FILTER** the `Starting Point(s)` list based on a specific property value found in the subgraph.
+        prompt = f"""You are a hyper-precise reasoning engine. Your task is to  FILTER  the `Starting Point(s)` list based on a specific property value found in the subgraph.
 
-**HOW TO READ THE SUBGRAPH:**
-- **`forward`**:  Indicates a path `Starting Point --relation--> Property_Value`.
-- **`backward`**: Indicates a path `Property_Value --relation--> Starting Point` (or `Starting Point <--relation-- Property_Value`).
+ HOW TO READ THE SUBGRAPH: 
+-  `forward` :  Indicates a path `Starting Point --relation--> Property_Value`.
+-  `backward` : Indicates a path `Property_Value --relation--> Starting Point` (or `Starting Point <--relation-- Property_Value`).
 
-**CRITICAL RULES:**
-1.  **YOUR GOAL IS TO FILTER**: The final answer **MUST** be a subset of the `Starting Point(s)`.
-2.  **EXACT MATCH**: For simple conditions, find a path where the `Property_Value` exactly matches the requirement.
-3.  **SUPERLATIVE CONDITIONS**: For conditions like 'largest' or 'highest', extract all relevant numerical values, perform a comparison, and then select the starting entity that corresponds to the maximum value.
+ CRITICAL RULES: 
+1.   YOUR GOAL IS TO FILTER : The final answer  MUST  be a subset of the `Starting Point(s)`.
+2.   EXACT MATCH : For simple conditions, find a path where the `Property_Value` exactly matches the requirement.
+3.   SUPERLATIVE CONDITIONS : For conditions like 'largest' or 'highest', extract all relevant numerical values, perform a comparison, and then select the starting entity that corresponds to the maximum value.
 
-**Strict JSON Output**: Your output MUST be a JSON object with keys "sufficient", "reasoning", and "answer_entity_names".
+ Strict JSON Output : Your output MUST be a JSON object with keys "sufficient", "reasoning", and "answer_entity_names".
 
 --- MASTER EXAMPLE ---
 - Sub-Question: "From the list of films ['Avatar', 'Titanic', 'Star Wars: The Force Awakens'], identify the one with the largest box office revenue."
@@ -1754,8 +1674,8 @@ Analyze the provided context and find the new entities that answer the sub-quest
   "Avatar": {{ "forward": {{ "film.film.box_office_revenue": ["2923706026"] }} }},
   "Star Wars: The Force Awakens": {{ "forward": {{ "film.film.box_office_revenue": ["2068223624"] }} }}
 }}
-- **Correct Reasoning:** The task is to find the film with the 'largest' revenue, which is a superlative condition. I must compare the box office revenues for all starting points: Avatar ($2,923,706,026), Titanic ($2,257,844,554), and Star Wars ($2,068,223,624). The maximum value corresponds to 'Avatar'.
-- **Correct Output:**
+-  Correct Reasoning:  The task is to find the film with the 'largest' revenue, which is a superlative condition. I must compare the box office revenues for all starting points: Avatar ($2,923,706,026), Titanic ($2,257,844,554), and Star Wars ($2,068,223,624). The maximum value corresponds to 'Avatar'.
+-  Correct Output: 
 {{
   "sufficient": true,
   "reasoning": "By comparing the box office revenues of the starting points, I found that 'Avatar' has the largest revenue ($2,923,706,026). Therefore, it is the correct answer.",
@@ -1765,14 +1685,14 @@ Analyze the provided context and find the new entities that answer the sub-quest
 --- YOUR TASK ---
 Analyze the provided context and filter the starting points to find the answer.
 
-**CONTEXT:**
-- **Current Sub-Question:** "{task_description}"
-- **Starting Point(s) for this step:** {dependency_names_str}
-- **Expected Final Answer Type:** "{answer_type}"
-- **Explored Subgraph (Evidence):**
+ CONTEXT: 
+-  Current Sub-Question:  "{task_description}"
+-  Starting Point(s) for this step:  {dependency_names_str}
+-  Expected Final Answer Type:  "{answer_type}"
+-  Explored Subgraph (Evidence): 
 {subgraph_str}
 
-**Your JSON Output:**
+ Your JSON Output: 
 """
 
     response, _ = run_llm(prompt=prompt, engine_instance=engine_instance, openai_api_keys=api_key,context="summarize")
@@ -1822,17 +1742,17 @@ Analyze the provided context and filter the starting points to find the answer.
                 candidate_names = list(set(name for eid, data in exploration_subgraph.subgraphs[-1].items() for name in [data.get('name', eid)]))    
                 repair_prompt = f"""You are an answer-mapping assistant. An AI previously provided an answer that is not an exact entity from the knowledge graph context. Your task is to map this "hallucinated" answer to the most similar REAL entity from the provided list.
 
-**CONTEXT:**
+ CONTEXT: 
 - Sub-Question: "{sub_question.get('task')}"
 - The AI's (potentially incorrect) answer was: {unmapped_names}
 - The list of REAL entities available in the knowledge graph subgraph is:
 {candidate_names}
 
-**YOUR TASK:**
+ YOUR TASK: 
 From the list of REAL entities, select the one(s) that is/are the most semantically similar or logically equivalent to the AI's answer.
 
-**CRITICAL RULES:**
-1.  You **MUST** choose your answer(s) **EXACTLY** from the provided list of REAL entities.
+ CRITICAL RULES: 
+1.  You  MUST  choose your answer(s)  EXACTLY  from the provided list of REAL entities.
 2.  If you find a good match, return it in a JSON list.
 3.  If you believe none of the real entities are a good match, return an empty list `[]`.
 
@@ -1844,7 +1764,7 @@ From the list of REAL entities, select the one(s) that is/are the most semantica
 ["2014 World Series"]
 
 --- YOUR TASK ---
-**Your JSON Output (a list of strings):**
+ Your JSON Output (a list of strings): 
 """
                 repair_response, _ = run_llm(repair_prompt, engine_instance=engine_instance, openai_api_keys=api_key)
                 
@@ -1856,8 +1776,8 @@ From the list of REAL entities, select the one(s) that is/are the most semantica
                                 entity_id = name_to_id_map[r_name]
                                 answer_entities.append({'id': entity_id, 'name': r_name})
                 except Exception as e:
-            if not answer_entities:
-                return {"sufficient": False, "reasoning": "Failed to map LLM's answer to any entity in the subgraph.", "answer_entities": [], "answer_path": []}
+                    if not answer_entities:
+                        return {"sufficient": False, "reasoning": "Failed to map LLM's answer to any entity in the subgraph.", "answer_entities": [], "answer_path": []}
 
             eval_result["answer_entities"] = answer_entities
             if "answer_entity_names" in eval_result:
@@ -1880,7 +1800,7 @@ def generate_final_answer(memory: Memory, api_key: str, engine_instance: 'KGQuer
 
 --- EXAMPLES ---
 
-**Example 1: Deducing INTERSECTION from Parallel Success**
+ Example 1: Deducing INTERSECTION from Parallel Success 
 - Original Question: "What is the shared birthplace of the spouses of Barack Obama and Bill Clinton?"
 - Reasoning Path Summary:
 --- Reasoning for Topic Entity: Barack Obama ---
@@ -1895,7 +1815,7 @@ Step 4: Find the city of birth for the person from the previous step. -> Answer:
   "reason": "Based on the reasoning path, the birthplace of Barack Obama's spouse is 'Chicago', and the birthplace of Bill Clinton's spouse is also 'Chicago'. The shared birthplace is 'Chicago'."
 }}
 
-**Example 2: Using OWN KNOWLEDGE as a Fallback on Path Failure**
+ Example 2: Using OWN KNOWLEDGE as a Fallback on Path Failure 
 - Original Question: "What film, starring Harrison Ford, was directed by the creator of the Star Wars universe?"
 - Reasoning Path Summary:
 --- Reasoning for Topic Entity: Harrison Ford ---
@@ -1908,26 +1828,26 @@ Step 2: Find the creator of the Star Wars universe. -> FAILED
   "reason": "The reasoning path successfully found films starring Harrison Ford, but failed to find the creator of Star Wars from the knowledge graph. Using my own knowledge, the creator is George Lucas. I also know George Lucas directed 'Star Wars: A New Hope'. Since this film is in Harrison Ford's film list, it is the correct answer."
 }}
 
-**CRITICAL RULES & TASKS:**
-1.  **ANSWER AT ALL COSTS**: You MUST provide an answer. Do not say you cannot answer.
-2.  **PRIORITIZE PATH SUMMARY**: First, try to synthesize the answer using only the evidence in the `Reasoning Path Summary`.
-3.  **DEDUCE FINAL LOGIC**: The Original Question may imply a final logical step (e.g., intersection). You MUST deduce and perform this step on the results from the relevant steps.
-4.  **USE YOUR OWN KNOWLEDGE AS A FALLBACK**: If a step's answer is empty (`[]`) or if the final logical step yields no result, you **MUST** use your own internal knowledge to fill the gap and provide the most plausible answer.
-5.  **Strict JSON Output**: Your output MUST be a JSON object with `"answer"` and `"reason"`.
-6.  **RETURN MULTIPLE ANSWERS IF LOGICAL**: If the reasoning path provides multiple valid answers (e.g., a person attended multiple colleges), and the original question does not imply a single answer (e.g., by using words like "the main" or "the final"), you **SHOULD** return all of them in a list. It is better to be comprehensive than to arbitrarily choose one.
+ CRITICAL RULES & TASKS: 
+1.   ANSWER AT ALL COSTS : You MUST provide an answer. Do not say you cannot answer.
+2.   PRIORITIZE PATH SUMMARY : First, try to synthesize the answer using only the evidence in the `Reasoning Path Summary`.
+3.   DEDUCE FINAL LOGIC : The Original Question may imply a final logical step (e.g., intersection). You MUST deduce and perform this step on the results from the relevant steps.
+4.   USE YOUR OWN KNOWLEDGE AS A FALLBACK : If a step's answer is empty (`[]`) or if the final logical step yields no result, you  MUST  use your own internal knowledge to fill the gap and provide the most plausible answer.
+5.   Strict JSON Output : Your output MUST be a JSON object with `"answer"` and `"reason"`.
+6.   RETURN MULTIPLE ANSWERS IF LOGICAL : If the reasoning path provides multiple valid answers (e.g., a person attended multiple colleges), and the original question does not imply a single answer (e.g., by using words like "the main" or "the final"), you  SHOULD  return all of them in a list. It is better to be comprehensive than to arbitrarily choose one.
 
-**THE CARDINAL RULE: YOU MUST ALWAYS PROVIDE AN ANSWER.**
+ THE CARDINAL RULE: YOU MUST ALWAYS PROVIDE AN ANSWER. 
 
 --- YOUR TASK ---
 Provide the final JSON answer for the given context below.
 
 
-**CONTEXT:**
-- **Original Question:** "{memory.question}"
-- **Reasoning Path Summary (how the answer was found):**
+ CONTEXT: 
+-  Original Question:  "{memory.question}"
+-  Reasoning Path Summary (how the answer was found): 
 {path_str}
 
-**Your JSON Output:**
+ Your JSON Output: 
 """
     response, _ = run_llm(prompt=prompt, engine_instance=engine_instance, openai_api_keys=api_key, print_in=True,print_out=True)
 
@@ -1997,10 +1917,6 @@ def process_single_question(item, question_string, args, adaptive_width): # <-- 
             "time": stats.get("duration", 0),
             "summarize_calls": stats.get("summarize_calls", 0),
             "summarize_token": stats.get("total_summarize_tokens", 0),
-            "explored_normal_entities": stats.get("explored_normal_entities", 0),
-            "explored_cvt_nodes": stats.get("explored_cvt_nodes", 0),
-            "total_explored_nodes": stats.get("total_explored_nodes", 0),
-            "depth": stats.get("effective_depth", 0)
         }
         
 
