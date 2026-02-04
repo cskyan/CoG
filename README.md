@@ -3,7 +3,7 @@ Our paper is accepted by DASFAA 2026!
 ## Framework
 
 ![image](https://github.com/cskyan/CoG/blob/master/photo2-2_00.png)
-
+## 
 ## Subgraph Construction
 ***
 
@@ -18,6 +18,9 @@ WHERE {
   ?startNode ns:r ?tailEntity .
 }
 ```
+## Experiment
+![image](https://github.com/cskyan/CoG/blob/master/performance.png)
+![image](https://github.com/cskyan/CoG/blob/master/efficiency.png)
 
 ## Knowledge Graph
 Before executing CoG, you need to deploy **Freebase** on your local machine. Please follow the [installation instructions](https://github.com/GasolSun36/ToG/tree/main/Freebase).
