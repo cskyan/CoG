@@ -1,4 +1,4 @@
-# CoG
+# [DASFAA 2026]Consensus-on-Graph: Plan-Driven Exploration and Consensus Decision-Making on Knowledge Graphs
 Our paper is accepted by DASFAA 2026!
 ## Framework
 
