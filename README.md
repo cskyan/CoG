@@ -1,13 +1,13 @@
 # CoG
-## Knowledge Graph
-Before executing CoG, you need to deploy **Freebase** on your local machine. Please follow the [installation instructions](https://github.com/GasolSun36/ToG/tree/main/Freebase).
-## Code
-Our codes are modified based on the public project [PoG](https://github.com/liyichen-cly/PoG) and [ToG](https://github.com/DataArcTech/ToG). We appreciate the authors for making ToG and PoG open-sourced.
+
+## Framework
+
+
 
 ## Subgraph Construction
 ***
 
-For each selected relation $r \in R_{topK}$, the framework formulates a batch SPARQL query using the VALUES clause to enable the next exploration stage. For a set of starting entities $E_{i-1} = \{e_1, \dots, e_m\}$, the query to retrieve next-hop entities, with the starting entities as **head entities**, takes the following form:
+As show in figure. For each selected relation $r \in R_{topK}$, the framework formulates a batch SPARQL query using the VALUES clause to enable the next exploration stage. For a set of starting entities $E_{i-1} = \{e_1, \dots, e_m\}$, the query to retrieve next-hop entities, with the starting entities as **head entities**, takes the following form:
 ```sparql
 PREFIX ns: <http://rdf.freebase.com/ns/>
 SELECT DISTINCT ?startNode ?tailEntity
@@ -18,3 +18,9 @@ WHERE {
   ?startNode ns:r ?tailEntity .
 }
 ```
+
+## Knowledge Graph
+Before executing CoG, you need to deploy **Freebase** on your local machine. Please follow the [installation instructions](https://github.com/GasolSun36/ToG/tree/main/Freebase).
+
+## Code
+Our codes are modified based on the public project [PoG](https://github.com/liyichen-cly/PoG) and [ToG](https://github.com/DataArcTech/ToG). We appreciate the authors for making ToG and PoG open-sourced.
