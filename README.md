@@ -2,7 +2,7 @@
 
 ## Framework
 
-！[CoG](photo2-2.pdf)
+![CoG](https://github.com/cskyan/CoG/blob/master/photo2-2.pdf)
 
 ## Subgraph Construction
 ***
