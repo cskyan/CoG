@@ -25,18 +25,12 @@ if __name__ == "__main__":
         question_string = "question"
     print(COLOR_YELLOW + f"--- 根据文件名，自动设置问题键为: '{question_string}' ---" + COLOR_END)
 
-    if not __import__('os').path.exists(args.json_path):
-        print(f"示例文件 '{args.json_path}' 不存在，正在创建一个...")
-        sample_data = [{"question": "Which college did the mayor of the capital of California graduate from?","topic_entity": {"m.01j4k": "California"}}]
-        with open(args.json_path, 'w', encoding='utf-8') as f: json.dump(sample_data, f, indent=4)
-
     if args.api_key == "YOUR_API_KEY_HERE" or not args.sparql_endpoint:
         print(COLOR_RED + "错误: 请通过 --api_key 和 --sparql_endpoint 参数提供您的配置，或在代码中修改默认值。" + COLOR_END)
     else:
 
         answered_questions = set()
         if os.path.exists(args.output_jsonl):
-            print(COLOR_YELLOW + f"发现已存在的结果文件: {args.output_jsonl}，将进行断点续传。" + COLOR_END)
             with open(args.output_jsonl, 'r', encoding='utf-8') as f_in:
                 for line in f_in:
                     try:
@@ -105,17 +99,6 @@ if __name__ == "__main__":
                 avg_cvt_nodes = np.mean([s.get('explored_cvt_nodes', 0) for s in all_stats])
                 avg_total_nodes = np.mean([s.get('total_explored_nodes', 0) for s in all_stats])
                 avg_depth = np.mean([s.get('effective_depth', 0) for s in all_stats])
-                print(COLOR_GREEN + "\n\n" + "="*20 + " 最终统计报告 " + "="*20 + COLOR_END)
-                print(COLOR_GREEN + f"已处理问题总数 (本次运行+历史): {num_questions}" + COLOR_END)
-                print(COLOR_GREEN + f"平均用时: {avg_duration:.2f} 秒 / 问题" + COLOR_END)
-                print(COLOR_GREEN + f"平均LLM调用次数: {avg_calls:.2f} 次 / 问题" + COLOR_END)
-                print(COLOR_GREEN + f"平均Token消耗: {avg_total_tokens:.2f} / 问题 (输入: {avg_input_tokens:.2f}, 输出: {avg_output_tokens:.2f})" + COLOR_END)
-                print(COLOR_PURPLE + f"平均探索节点总数: {avg_total_nodes:.2f} / 问题" + COLOR_END)
-                print(COLOR_PURPLE + f"  -> 常规实体: {avg_normal_entities:.2f} / 问题" + COLOR_END)
-                print(COLOR_PURPLE + f"  -> CVT 节点: {avg_cvt_nodes:.2f} / 问题" + COLOR_END)
-                print(COLOR_PURPLE + f"平均有效探索深度: {avg_depth:.2f} 步 / 问题" + COLOR_END)
-                print(COLOR_GREEN + "="*55 + COLOR_END)
-
         except Exception as e:
 
             print(f"主程序发生严重错误: {e}")
