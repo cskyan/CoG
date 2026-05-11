@@ -1,5 +1,6 @@
 # [DASFAA 2026]Consensus-on-Graph: Plan-Driven Exploration and Consensus Decision-Making on Knowledge Graphs
 Our paper is accepted by DASFAA 2026!
+[full paper](https://link.springer.com/chapter/10.1007/978-981-92-0369-7_32)
 ## Framework
 
 ![image](https://github.com/cskyan/CoG/blob/master/photo2-2_00.png)
